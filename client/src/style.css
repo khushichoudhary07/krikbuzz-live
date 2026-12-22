@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #f3f5f4; color: #17211c; }
+.app { max-width: 640px; margin: auto; padding: 0 12px 32px; }
+header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+h1 { font-size: 1.25rem; margin-right: auto; }
+h2 { font-size: 1.05rem; margin: 0; }
+.status { font-size: .8rem; padding: 2px 8px; border-radius: 99px; background: #fde8b0; }
+.status.live { background: #c8ecd4; }
+.status.offline { background: #f9d0d0; }
+.score { background: #0b5d3b; color: #fff; border-radius: 12px; padding: 4px 16px; }
+.score p { margin: 8px 0; }
+.big { font-size: 1.7rem; font-weight: 700; }
+nav { display: flex; gap: 4px; margin: 12px 0; position: sticky; top: 0; background: #f3f5f4; padding: 4px 0; }
+nav button { flex: 1; background: #fff; color: #0b5d3b; }
+nav button[aria-current] { background: #0b5d3b; color: #fff; }
+button, input { font: inherit; min-height: 44px; border-radius: 8px; border: 1px solid #0b5d3b; padding: 8px 12px; }
+button { background: #0b5d3b; color: #fff; cursor: pointer; }
+button:disabled { opacity: .6; }
+button.link { background: none; border: 0; color: #0b5d3b; text-decoration: underline; }
+:focus-visible { outline: 3px solid #e08a00; outline-offset: 2px; }
+.card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+label { display: flex; flex-direction: column; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; min-width: 0; }
+.row input + button { flex: 0; }
+.feed, .chat { list-style: none; padding: 0; margin: 0 0 12px; }
+.feed li, .chat li { background: #fff; border-radius: 8px; padding: 10px; margin-bottom: 6px; overflow-wrap: anywhere; }
+.feed li { display: flex; gap: 10px; align-items: center; }
+.over { min-width: 2.8em; color: #56635c; font-size: .85rem; }
+.chip { min-width: 2.4em; text-align: center; border-radius: 99px; background: #e4e9e6; font-weight: 700; }
+.chip.boundary { background: #1d4ed8; color: #fff; }
+.chip.wicket { background: #b91c1c; color: #fff; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+tr.me { font-weight: 700; }
+.error { color: #b91c1c; margin: 4px 0; }
+.empty { color: #56635c; text-align: center; }
