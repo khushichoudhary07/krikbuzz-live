@@ -22,7 +22,7 @@ button.link { background: none; border: 0; color: #0b5d3b; text-decoration: unde
 label { display: flex; flex-direction: column; }
 .row { display: flex; gap: 8px; }
 .row > * { flex: 1; min-width: 0; }
-.row input + button { flex: 0; }
+.row input + button { flex: 0 0 auto; }
 .feed, .chat { list-style: none; padding: 0; margin: 0 0 12px; }
 .feed li, .chat li { background: #fff; border-radius: 8px; padding: 10px; margin-bottom: 6px; overflow-wrap: anywhere; }
 .feed li { display: flex; gap: 10px; align-items: center; }
