@@ -36,6 +36,7 @@ async function llmIntent(question) {
     JSON.stringify(question),
     { maxTokens: 400 },
   );
+  console.log('LLM ask reply:', JSON.stringify(reply));
   try {
     const out = JSON.parse(reply.match(/\{[\s\S]*\}/)[0]);
     if (!INTENTS.includes(out.intent)) return null;
