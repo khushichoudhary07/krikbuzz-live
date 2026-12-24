@@ -61,14 +61,14 @@ export function templateLine(b) {
 export const isSafeLine = (text) =>
   Boolean(text) && text.length <= 160 && !/\d/.test(text) && !text.includes('\n');
 
-// Free LLM plans allow few requests, so several balls share one request and lines are reused.
-const pending = [];
+// Free LLM plans allow few requests, so the AI writes a set of lines once per kind of ball.
+// Each line has {batter} and {bowler} slots that are filled from the ball data.
 let day = '';
 let usedToday = 0;
 function withinBudget() {
   const today = new Date().toISOString().slice(0, 10);
   if (today !== day) { day = today; usedToday = 0; }
-  if (usedToday >= Number(process.env.COMMENTARY_PER_DAY || 500)) return false;
+  if (usedToday >= Number(process.env.COMMENTARY_PER_DAY || 60)) return false;
   usedToday += 1;
   return true;
 }
@@ -82,33 +82,51 @@ export function parseLines(reply) {
   }
 }
 
-// Returns the [{ seq, text }] that are ready now. Balls without one keep their template line.
+// A usable line has no digits and no unknown {slots}.
+export const isSafeTemplate = (line) =>
+  typeof line === 'string' && isSafeLine(line) && !/[{}]/.test(line.replace(/\{(batter|bowler)\}/g, ''));
+
+export const fillLine = (line, b) => line.replaceAll('{batter}', b.batter).replaceAll('{bowler}', b.bowler);
+
+const banks = new Map(); // kind of ball -> lines
+let loading = false;
+let nextRequestAt = 0;
+
+async function loadBank(event) {
+  if (banks.has(event)) return banks.get(event);
+  const saved = await CommentaryCache.findOne({ key: `bank|${event}` }).lean();
+  if (saved) {
+    banks.set(event, JSON.parse(saved.text));
+    return banks.get(event);
+  }
+  // One request at a time, spaced out, to stay under the per-minute limit.
+  if (loading || Date.now() < nextRequestAt || !withinBudget()) return null;
+  loading = true;
+  nextRequestAt = Date.now() + 20_000;
+  try {
+    const reply = await llm(
+      'You are a cricket commentator. Write 20 different short, lively lines for one kind of delivery. ' +
+        'Write {batter} and {bowler} where the names go. No digits, no statistics, and never say ' +
+        'what happened on earlier balls. Reply with only a JSON array of strings.',
+      `Kind of delivery: ${event}.`,
+      { maxTokens: 2000, timeout: 15_000 },
+    );
+    const lines = parseLines(reply).filter(isSafeTemplate);
+    if (!lines.length) return null;
+    await CommentaryCache.updateOne({ key: `bank|${event}` }, { text: JSON.stringify(lines) }, { upsert: true });
+    banks.set(event, lines);
+    return lines;
+  } finally {
+    loading = false;
+  }
+}
+
+// Returns [{ seq, text }] for this ball, or [] to keep its template line.
 export async function aiCommentary(ball) {
   if (!process.env.LLM_API_KEY) return [];
-  const key = `${eventName(ball)}|${ball.batter}|${ball.bowler}`;
-  const hit = await CommentaryCache.findOne({ key }).lean();
-  if (hit) return [{ seq: ball.seq, text: hit.text }];
-
-  pending.push({ key, ball });
-  if (pending.length < Number(process.env.COMMENTARY_BATCH || 4)) return [];
-  const batch = pending.splice(0);
-  if (!withinBudget()) return [];
-  const reply = await llm(
-    'You are a cricket commentator. For each delivery write ONE short, lively line using only the facts given. ' +
-      'No digits, no statistics. Reply with only a JSON array of strings, one per delivery, in order.',
-    batch.map(({ ball: b }, i) => `${i + 1}) Bowler: ${b.bowler}. Batter: ${b.batter}. Result: ${eventName(b)}.`).join('\n'),
-    { maxTokens: 900, timeout: 10_000 },
-  );
-  const lines = parseLines(reply);
-  if (lines.length !== batch.length) return []; // never attach a line to the wrong ball
-  const ready = [];
-  for (const [i, { key: k, ball: b }] of batch.entries()) {
-    const text = typeof lines[i] === 'string' ? lines[i].trim() : '';
-    if (!isSafeLine(text)) continue;
-    await CommentaryCache.updateOne({ key: k }, { key: k, text }, { upsert: true });
-    ready.push({ seq: b.seq, text });
-  }
-  return ready;
+  const lines = await loadBank(eventName(ball));
+  if (!lines) return [];
+  return [{ seq: ball.seq, text: fillLine(lines[ball.seq % lines.length], ball) }];
 }
 
 // ---------- Chat moderation ----------
