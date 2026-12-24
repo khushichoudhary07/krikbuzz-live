@@ -59,7 +59,6 @@ export function createEngine({ broadcast, hasViewers }) {
   }
 
   async function addCommentary(ball) {
-    if (!hasViewers()) return; // save LLM quota when nobody is watching
     for (const { seq: n, text } of await aiCommentary(ball)) {
       await Ball.updateOne({ matchId: MATCH_ID, seq: n }, { commentary: text });
       broadcast({ type: 'commentary', seq: n, text });
