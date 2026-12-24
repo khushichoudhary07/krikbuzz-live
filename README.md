@@ -32,7 +32,7 @@ For UI development run `npm run dev` and `npm run dev:client` in two terminals.
 
 ## Known limits
 - One server instance; rate limits are held in memory.
-- AI commentary is added a few seconds after the ball, only while someone is connected and within the LLM quota. Other balls keep a template line.
+- AI commentary: the model writes a set of lines once per kind of ball, and names are filled in from the ball data. Until a set exists, or if the model is unavailable, a template line is used.
 - If the LLM is unavailable, chat moderation falls back to a word list.
 - Only the latest 50,000 balls are kept.
 - Redis scaling and innings summaries are not built. Offline scorecard (PWA) is.
