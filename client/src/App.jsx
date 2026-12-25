@@ -23,7 +23,7 @@ export default function App() {
         {auth && <button className="link" onClick={() => signIn(null)}>Log out</button>}
       </header>
 
-      <Scoreboard match={live.match} />
+      <Scoreboard match={live.match} balls={live.balls} />
 
       <nav aria-label="Sections">
         {TABS.map((t) => (
@@ -46,14 +46,31 @@ export default function App() {
   );
 }
 
-function Scoreboard({ match }) {
-  if (!match) return <section className="score">Loading the match…</section>;
+// Colour and label for one delivery, used by the scoreboard and the feed.
+const kind = (b) => (b.wicket ? 'wicket' : b.runs === 6 ? 'six' : b.runs === 4 ? 'four' : '');
+const label = (b) => (b.wicket ? 'W' : b.extraType === 'wide' ? 'Wd' : b.extraType === 'noball' ? `Nb${b.runs || ''}` : b.runs);
+
+function Scoreboard({ match, balls }) {
+  if (!match) return <section className="score"><p>Loading the match…</p></section>;
   const s = match.score;
+  const last = balls.at(-1);
+  const over = last && last.innings === s.innings
+    ? balls.filter((b) => b.innings === last.innings && b.over === last.over)
+    : [];
+  const waiting = Math.max(0, 6 - over.filter((b) => b.legal).length);
   return (
     <section className="score" aria-label="Scoreboard">
-      <p>{match.teams.join(' vs ')}</p>
-      <p className="big">{s.battingTeam} {s.runs}/{s.wickets}</p>
-      <p>Overs {s.overs} · Run rate {s.runRate}{s.target ? ` · Target ${s.target}` : ''}</p>
+      <p className="teams">{match.teams.join(' vs ')} · Innings {s.innings}</p>
+      <p className="total"><span>{s.battingTeam}</span> <strong>{s.runs}/{s.wickets}</strong> <span>({s.overs})</span></p>
+      <p>
+        {s.target ? `Need ${Math.max(0, s.target - s.runs)} from ${120 - s.legalBalls} balls · ` : ''}
+        Run rate {s.runRate}
+      </p>
+      <div className="this-over">
+        <span>This over</span>
+        {over.map((b) => <span key={b.seq} className={`chip ${kind(b)}`}>{label(b)}</span>)}
+        {Array.from({ length: waiting }, (_, i) => <span key={i} className="chip empty" aria-hidden="true" />)}
+      </div>
     </section>
   );
 }
@@ -63,11 +80,9 @@ function Feed({ balls }) {
   return (
     <ol className="feed" aria-live="polite" aria-relevant="additions">
       {[...balls].reverse().map((b) => (
-        <li key={b.seq}>
+        <li key={b.seq} className={kind(b)}>
           <span className="over">{b.over - 1}.{b.ball}</span>
-          <span className={`chip ${b.wicket ? 'wicket' : b.runs >= 4 ? 'boundary' : ''}`}>
-            {b.wicket ? 'W' : b.extraType === 'wide' ? 'Wd' : b.extraType === 'noball' ? `Nb${b.runs || ''}` : b.runs}
-          </span>
+          <span className={`chip ${kind(b)}`}>{label(b)}</span>
           <span>{b.commentary}</span>
         </li>
       ))}
