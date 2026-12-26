@@ -37,5 +37,16 @@ For UI development run `npm run dev` and `npm run dev:client` in two terminals.
 - Only the latest 50,000 balls are kept.
 - Redis scaling and innings summaries are not built. Offline scorecard (PWA) is.
 
-## Use of AI
-The code was written with Claude (AI).
+## Test logins
+- Fan: demo@krikbuzz.test / demofan123
+- Admin: admin@krikbuzz.test / KRIKbuzz2026
+
+## Feature status
+- Done: M1 auth and roles, M2 live feed, M3 realtime and replay, M4 predictions, M5 chat, M6 AI (commentary lines are reused per kind of ball), M7 product quality
+- Bonus done: offline scorecard (PWA)
+- Not built: G1 Redis scaling, G2 innings summary
+
+## AI usage log
+- Claude: wrote the server, client, tests and docs, including the later fixes and redesign.
+- Me: set up GitHub, MongoDB Atlas, Groq, Render and UptimeRobot, applied the changes, tested the live app and reported bugs.
+- Groq (openai/gpt-oss-20b) at runtime: commentary lines, chat moderation and question classification.
